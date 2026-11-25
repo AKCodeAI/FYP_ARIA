@@ -2,6 +2,8 @@ import logging
 import xml.etree.ElementTree as ET
 import httpx
 from fastapi import FastAPI, Query,HTTPException
+from pydantic import ValidationError
+from app.schemas import Paper
 from app.tools.arxiv import search_arxiv
 
 logger = logging.getLogger(__name__) # that is getlogger object is used to log messages for a specific module or class. It allows you to control the logging level and format for that specific module or class, rather than using the root logger which applies to the entire application.
@@ -30,7 +32,7 @@ def health_check():
     }
 
 
-@app.get('/papers/search')
+@app.get('/papers/search', response_model=list[Paper])
 async def search_papers(
     query: str = Query(
         ...,
@@ -44,13 +46,12 @@ async def search_papers(
         le=20,
         description="The maximum number of papers to return.",
     ),
-):
+) -> list[Paper]:
 
 
     """Fetch papers matching the query."""
     try:
-        papers = await search_arxiv(query=query, max_results=limit)
-        return papers
+        return await search_arxiv(query=query, max_results=limit)
     except httpx.HTTPStatusError as exc:
         logger.warning("arxiv returned HTTP %s", exc.response.status_code)
         raise HTTPException(
@@ -69,9 +70,9 @@ async def search_papers(
             status_code=502,
             detail="arxiv returned invalid XML",
         ) from exc
-    return {
-        "query": query,
-        "source": "arxiv",
-        "total": len(papers),
-        "papers": papers,
-    }
+    except ValidationError as exc:
+        logger.exception("invalid paper metadata from arxiv")
+        raise HTTPException(
+            status_code=502,
+            detail="arxiv returned invalid paper metadata",
+        ) from exc
