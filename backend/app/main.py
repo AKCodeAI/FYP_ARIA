@@ -1,47 +1,51 @@
 import logging
-import xml.etree.ElementTree as ET
-import httpx
-from fastapi import FastAPI, Query,HTTPException
-from pydantic import ValidationError
-from app.schemas import Paper
-from app.tools.arxiv import search_arxiv
-from app.tools.paper_search import search_papers as search_all_sources
-logger = logging.getLogger(__name__) # that is getlogger object is used to log messages for a specific module or class. It allows you to control the logging level and format for that specific module or class, rather than using the root logger which applies to the entire application.
 
-app =FastAPI(
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.schemas import SearchResponse
+from app.tools.paper_search import search_papers as search_all_sources
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
     title="ARIA smart research assistant",
-    description="ARIA is a smart research assistant that helps researchers to find relevant papers from arXiv and other sources. It uses advanced search algorithms to provide accurate and relevant results.",
-    version="0.2.0"
+    description="ARIA helps researchers find relevant papers from arXiv, Crossref, and OpenAlex.",
+    version="0.3.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
 @app.get("/")
 def home():
     return {
-        "message":"Welcome to ARIA",
-        "project":"smart research assistant",
-        "status":"running"
+        "message": "Welcome to ARIA",
+        "project": "smart research assistant",
+        "status": "running",
     }
 
 
 @app.get("/health")
 def health_check():
-    return {
-        "status":"healthy",
-        "service":"ARIA backend"
-    }
+    return {"status": "healthy", "service": "ARIA backend"}
 
 
-@app.get("/papers/search/all", response_model=list[Paper])
+@app.get("/papers/search/all", response_model=SearchResponse)
 async def search_all_papers(
     query: str = Query(..., min_length=2, max_length=200),
-    per_source: int = Query(default=1, ge=1, le=20),
-) -> list[Paper]:
+    per_source: int = Query(default=5, ge=1, le=20),
+) -> SearchResponse:
     """Search arXiv, Crossref, and OpenAlex together."""
     try:
-        return await search_all_sources(query=query, per_source=per_source)
+        result = await search_all_sources(query=query, per_source=per_source)
     except RuntimeError as exc:
         raise HTTPException(
-            status_code=503,
-            detail="All three paper sources failed.",
+            status_code=503, detail="All paper sources failed."
         ) from exc
+    return SearchResponse(papers=result.papers, failed_sources=result.failed_sources)

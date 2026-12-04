@@ -27,3 +27,9 @@ outputs/
 # Logs and system files
 *.log
 .DS_Store
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.git_broken/
