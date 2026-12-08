@@ -1,8 +1,10 @@
 import asyncio
 import logging
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 
+from app.config import CACHE_MAX, CACHE_TTL, MAX_PER_SOURCE, SOURCE_TIMEOUT
 from app.schemas import Paper
 from app.services.dedupe import dedupe_and_merge
 from app.tools.arxiv import search_arxiv
@@ -12,22 +14,39 @@ from app.tools.openalex import search_openalex
 
 logger = logging.getLogger(__name__)
 
-SOURCE_TIMEOUT = 15
-CACHE_TTL = 3600
-
 SOURCES = (
     ("arxiv", search_arxiv),
     ("crossref", search_crossref),
     ("openalex", search_openalex),
 )
 
-_cache: dict[tuple[str, int], tuple[float, "SearchResult"]] = {}
-
 
 @dataclass
 class SearchResult:
     papers: list[Paper]
     failed_sources: list[str] = field(default_factory=list)
+
+
+# Bounded, TTL-based cache keyed by (query, per_source).
+_cache: "OrderedDict[tuple[str, int], tuple[float, SearchResult]]" = OrderedDict()
+
+
+def _cache_get(key: tuple[str, int]) -> SearchResult | None:
+    hit = _cache.get(key)
+    if hit is None:
+        return None
+    if time.time() - hit[0] >= CACHE_TTL:
+        _cache.pop(key, None)
+        return None
+    _cache.move_to_end(key)
+    return hit[1]
+
+
+def _cache_put(key: tuple[str, int], value: SearchResult) -> None:
+    _cache[key] = (time.time(), value)
+    _cache.move_to_end(key)
+    while len(_cache) > CACHE_MAX:
+        _cache.popitem(last=False)
 
 
 async def search_papers(query: str, per_source: int = 5) -> SearchResult:
@@ -38,15 +57,14 @@ async def search_papers(query: str, per_source: int = 5) -> SearchResult:
     if not query:
         return SearchResult(papers=[])
 
-    if not 1 <= per_source <= 20:
-        raise ValueError("per_source must be between 1 and 20.")
+    if not 1 <= per_source <= MAX_PER_SOURCE:
+        raise ValueError(f"per_source must be between 1 and {MAX_PER_SOURCE}.")
 
     key = (query.lower(), per_source)
 
-    hit = _cache.get(key)
-
-    if hit and time.time() - hit[0] < CACHE_TTL:
-        return hit[1]
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
 
     results = await asyncio.gather(
         *(
@@ -82,6 +100,6 @@ async def search_papers(query: str, per_source: int = 5) -> SearchResult:
     )
 
     if not failed:
-        _cache[key] = (time.time(), output)
+        _cache_put(key, output)
 
     return output

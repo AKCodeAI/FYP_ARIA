@@ -2,11 +2,11 @@ import html
 import logging
 import re
 
-import httpx
 from pydantic import ValidationError
 
 from app.config import CONTACT_EMAIL
 from app.schemas import Paper
+from app.services.http import request
 
 logger = logging.getLogger(__name__)
 
@@ -103,10 +103,7 @@ async def search_crossref(query: str, max_results: int = 5) -> list[Paper]:
     }
     if CONTACT_EMAIL:
         params["mailto"] = CONTACT_EMAIL
-    headers = {"User-Agent": f"ARIA-FYP/0.2 (mailto:{CONTACT_EMAIL})"}
+    headers = {"User-Agent": f"ARIA-FYP/0.3 (mailto:{CONTACT_EMAIL})"}
 
-    async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
-        response = await client.get(CROSSREF_URL, params=params, headers=headers)
-        response.raise_for_status()
-
+    response = await request("GET", CROSSREF_URL, params=params, headers=headers)
     return parse_papers(response.json()["message"]["items"])

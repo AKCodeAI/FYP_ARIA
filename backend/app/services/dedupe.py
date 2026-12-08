@@ -21,6 +21,14 @@ def _surnames(authors: list[str]) -> set[str]:
     return {a.split()[-1].lower() for a in authors if a.strip()}
 
 
+def _first_surname(authors: list[str]) -> str:
+    for author in authors:
+        parts = author.split()
+        if parts:
+            return parts[-1].lower()
+    return ""
+
+
 def _same_work(a: Paper, b: Paper) -> bool:
     if a.doi and b.doi and a.doi.lower().strip() == b.doi.lower().strip():
         return True
@@ -30,7 +38,15 @@ def _same_work(a: Paper, b: Paper) -> bool:
         return False
 
     if a.authors and b.authors:
-        return bool(_surnames(a.authors) & _surnames(b.authors))
+        # Require the same first author, or at least two shared surnames, so
+        # common surnames alone do not collapse distinct papers.
+        shared = _surnames(a.authors) & _surnames(b.authors)
+        if not shared:
+            return False
+        return (
+            _first_surname(a.authors) == _first_surname(b.authors)
+            or len(shared) >= 2
+        )
     return True
 
 

@@ -1,10 +1,10 @@
 import logging
 
-import httpx
 from pydantic import ValidationError
 
 from app.config import CONTACT_EMAIL
 from app.schemas import Paper
+from app.services.http import request
 
 logger = logging.getLogger(__name__)
 
@@ -96,8 +96,5 @@ async def search_openalex(query: str, max_results: int = 5) -> list[Paper]:
     if CONTACT_EMAIL:
         params["mailto"] = CONTACT_EMAIL
 
-    async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
-        response = await client.get(OPENALEX_URL, params=params)
-        response.raise_for_status()
-
+    response = await request("GET", OPENALEX_URL, params=params)
     return parse_papers(response.json()["results"])

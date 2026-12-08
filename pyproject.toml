@@ -1,21 +1,23 @@
 [project]
 name = "aria"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.3.0"
+description = "AI-powered smart research assistant"
 readme = "README.md"
 authors = [
     { name = "AKCodeAI", email = "abdulkhaliqcodes@gmail.com" }
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "asyncio>=4.0.0",
     "fastapi>=0.165.0",
     "httpx>=0.29.0",
-    "pip>=26.3",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
-    "requests>=2.34.2",
     "uvicorn>=0.55.0",
+]
+
+[project.optional-dependencies]
+frontend = [
+    "streamlit[pdf]>=1.68.0",
 ]
 
 [project.scripts]

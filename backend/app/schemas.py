@@ -23,3 +23,9 @@ class SearchResponse(BaseModel):
 
     papers: list[Paper]
     failed_sources: list[str] = Field(default_factory=list)
+
+
+class SummaryResponse(BaseModel):
+    """Response of the paper summarization route."""
+
+    summary: str = Field(min_length=1)
