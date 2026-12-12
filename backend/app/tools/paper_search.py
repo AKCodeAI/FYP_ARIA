@@ -10,6 +10,9 @@ from app.services.dedupe import dedupe_and_merge
 from app.tools.arxiv import search_arxiv
 from app.tools.crossref import search_crossref
 from app.tools.openalex import search_openalex
+from app.tools.europepmc import search_europepmc
+from app.tools.pubmed import search_pubmed
+from app.tools.openaire import search_openaire
 
 
 logger = logging.getLogger(__name__)
@@ -18,6 +21,9 @@ SOURCES = (
     ("arxiv", search_arxiv),
     ("crossref", search_crossref),
     ("openalex", search_openalex),
+    ("europepmc", search_europepmc),
+    ("pubmed", search_pubmed),
+    ("openaire", search_openaire),
 )
 
 

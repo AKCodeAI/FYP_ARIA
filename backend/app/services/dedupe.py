@@ -3,11 +3,11 @@ import re
 from app.schemas import Paper
 
 PRIORITY = {
-    "pdf_url": ["arxiv", "openalex", "crossref"],
+    "pdf_url": ["arxiv", "europepmc", "openalex", "crossref", "openaire"],
     "published": ["crossref", "openalex", "arxiv"],
     "url": ["crossref", "openalex", "arxiv"],
 }
-DEFAULT = ["crossref", "openalex", "arxiv"]
+DEFAULT = ["crossref", "europepmc", "pubmed", "openalex", "openaire", "arxiv"]
 
 # Fields with their own merge rule.
 SPECIAL = {"id", "source", "abstract", "authors", "citation_count", "is_open_access"}
